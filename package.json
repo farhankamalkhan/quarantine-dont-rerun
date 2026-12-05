@@ -1,0 +1,13 @@
+{
+  "name": "quarantine-dont-rerun",
+  "private": true,
+  "description": "A release gate that fails on a real test and leaves a broken one quarantined, without retries.",
+  "scripts": {
+    "test": "playwright test",
+    "gate": "playwright test --grep-invert @quarantine",
+    "quarantine": "playwright test --grep @quarantine"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1"
+  }
+}

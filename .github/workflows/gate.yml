@@ -1,0 +1,45 @@
+name: gate
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run gate
+
+  quarantine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run quarantined tests and record the result
+        run: |
+          set +e
+          npm run quarantine > quarantine.txt 2>&1
+          code=$?
+          {
+            echo "### Quarantine"
+            echo
+            echo "These tests are off the release gate. A failure here does not fail the workflow, and nothing is retried."
+            echo
+            echo '```'
+            cat quarantine.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -eq 0 ]; then
+            echo "The quarantined test passed with no retry. That is the signal to consider putting it back." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit 0
